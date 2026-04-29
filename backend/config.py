@@ -2,6 +2,7 @@ from functools import lru_cache
 
 from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
@@ -34,14 +35,17 @@ class Settings(BaseSettings):
 
     @computed_field
     @property
-    def async_database_url(self) -> str:
+    def async_database_url(self) -> str | URL:
         if self.database_url:
             return self.database_url
-        return (
-            "mysql+aiomysql://"
-            f"{self.mysql_user}:{self.mysql_password}"
-            f"@{self.mysql_host}:{self.mysql_port}/{self.mysql_database}"
-            "?charset=utf8mb4"
+        return URL.create(
+            drivername="mysql+aiomysql",
+            username=self.mysql_user,
+            password=self.mysql_password,
+            host=self.mysql_host,
+            port=self.mysql_port,
+            database=self.mysql_database,
+            query={"charset": "utf8mb4"},
         )
 
 
@@ -51,4 +55,3 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
-
